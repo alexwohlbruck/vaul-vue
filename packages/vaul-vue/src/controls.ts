@@ -224,6 +224,7 @@ export function useDrawer(props: UseDrawerProps & DialogEmitHandlers): DrawerRoo
   const {
     activeSnapPointIndex,
     onRelease: onReleaseSnapPoints,
+    snapBack,
     snapPointsOffset,
     onDrag: onDragSnapPoints,
     shouldFade,
@@ -298,10 +299,12 @@ export function useDrawer(props: UseDrawerProps & DialogEmitHandlers): DrawerRoo
     if (openTime.value && date.getTime() - openTime.value.getTime() < 500)
       return false
 
-    if (swipeAmount !== null) {
-      if (direction.value === 'bottom' ? swipeAmount > 0 : swipeAmount < 0)
-        return true
-    }
+    // A drawer resting on its top snap point is fully open, even though that
+    // point sits below the viewport's edge.
+    const openAmount = (snapPoints.value && snapPointsOffset.value.at(-1)) || 0
+    const pastOpen = swipeAmount === null ? 0 : swipeAmount - openAmount
+    if (Math.abs(pastOpen) > 1 && (direction.value === 'bottom' ? pastOpen > 0 : pastOpen < 0))
+      return true
 
     // Don't drag if there's highlighted text
     if (highlightedText && highlightedText.length > 0)
@@ -311,7 +314,7 @@ export function useDrawer(props: UseDrawerProps & DialogEmitHandlers): DrawerRoo
     if (
       lastTimeDragPrevented.value
       && date.getTime() - lastTimeDragPrevented.value.getTime() < scrollLockTimeout.value
-      && swipeAmount === 0
+      && Math.abs(pastOpen) <= 1
     ) {
       lastTimeDragPrevented.value = date
       return false
@@ -551,6 +554,22 @@ export function useDrawer(props: UseDrawerProps & DialogEmitHandlers): DrawerRoo
     }
   })
 
+  // The browser took the gesture over, usually to scroll. Put the drawer back
+  // where it was, and forget the drag so the next gesture is judged afresh.
+  function onCancel() {
+    if (!isDragging.value || !drawerRef.value)
+      return
+
+    drawerRef.value.$el.classList.remove(DRAG_CLASS)
+    isAllowedToDrag.value = false
+    isDragging.value = false
+
+    if (snapPoints.value)
+      snapBack()
+    else
+      resetDrawer()
+  }
+
   function onRelease(event: PointerEvent) {
     if (!isDragging.value || !drawerRef.value)
       return
@@ -712,6 +731,7 @@ export function useDrawer(props: UseDrawerProps & DialogEmitHandlers): DrawerRoo
     onPress,
     onDrag,
     onRelease,
+    onCancel,
     closeDrawer,
     onNestedDrag,
     onNestedRelease,

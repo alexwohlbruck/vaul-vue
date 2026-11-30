@@ -15,6 +15,7 @@ const {
   onPress,
   onDrag,
   onRelease,
+  onCancel,
   modal,
   emitOpenChange,
   dismissible,
@@ -90,6 +91,7 @@ watchEffect (() => {
     @pointerdown="handlePointerDown"
     @pointermove="handleOnDrag"
     @pointerup="onRelease"
+    @pointercancel="onCancel"
     @pointer-down-outside="handlePointerDownOutside"
     @open-auto-focus.prevent
     @escape-key-down="(event) => {

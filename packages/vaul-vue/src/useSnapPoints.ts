@@ -152,6 +152,12 @@ export function useSnapPoints({
     },
   )
 
+  function snapBack() {
+    const offset = snapPointsOffset.value?.[activeSnapPointIndex.value ?? -1]
+    if (typeof offset === 'number')
+      snapToPoint(offset)
+  }
+
   function onRelease({
     draggedDistance,
     closeDrawer,
@@ -292,6 +298,7 @@ export function useSnapPoints({
     activeSnapPointIndex,
     onRelease,
     onDrag,
+    snapBack,
     snapPointsOffset,
   }
 }
